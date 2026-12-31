@@ -55,20 +55,31 @@ private:
   std::vector<Neuron> m_neurons;
 };
 
-auto calc_layer(std::vector<double> inputs, std::vector<Neuron> neurons) {}
+static double myFunction(const int x)
+{
+  // y=ax + c
+  const double a = -1;
+  const double c = 10;
+
+  return (a * x) + c;
+}
 
 int main()
 {
-  std::vector inputs = {0.7, 2.0};
+  auto layer_1 = Layer({Neuron({1.0}, 1), Neuron({2.0}, 1)});
+  auto layer_2 = Layer({Neuron({1.0, 2.0}, 1), Neuron({1.0, 1.0}, -1), Neuron({3.0, 1.0}, -10)});
+  auto layer_3 = Layer({Neuron({1.0, 2.0, 0.1}, 1), Neuron({1.0, 1.0, 0.7}, -1)});
 
-  const auto layer_1 = Layer({Neuron({1.0, 2.0}, 1), Neuron({1.0, 2.0}, 1), Neuron({0.0, 5.0}, -3)});
-  auto layer_results = layer_1.calculate(inputs);
+  for (double input = 0; input < 10;)
+  {
+    auto layer_results = layer_1.calculate({input});
+    layer_results = layer_2.calculate(layer_results);
+    layer_results = layer_3.calculate(layer_results);
+    double result = 0;
+    for (const auto& res : layer_results)
+      result += res;
+    std::cout << input << "," << result << std::endl;
 
-  const auto layer_2 = Layer({Neuron({1.0, 2.0, 8.0}, 1), Neuron({1.0, 2.0, 1.0}, 1)});
-  layer_results = layer_2.calculate(layer_results);
-
-  double result = 0;
-  for (const auto& res : layer_results)
-    result += res;
-  std::cout << "Result: " << result << std::endl;
+    input += 0.1;
+  }
 }
