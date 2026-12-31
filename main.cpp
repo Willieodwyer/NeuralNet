@@ -40,6 +40,7 @@ public:
 
     sum += m_bias;
 
+    // Rectified linear unit - Allows bends
     if (sum < 0)
       return 0;
 
@@ -166,6 +167,7 @@ int main()
   // Generate 100 networks
   std::vector<SimpleNetwork> networks(100);
 
+  // Run genetic selection
   for (int i = 0; i < 100; ++i)
   {
     // Find the best
