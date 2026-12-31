@@ -142,10 +142,10 @@ static double myFunction(const double x)
   return (a * x) + c;
 }
 
-double calc_distance(const SimpleNetwork& network)
+double calc_total_distance(const SimpleNetwork& network)
 {
   double distance = 0;
-  for (int i = 0; i < 100; ++i)
+  for (int i = 0; i <= 100; ++i)
     distance += std::abs(network.calculate(i / 10.0) - myFunction(i / 10.0));
 
   return distance;
@@ -157,21 +157,21 @@ int main()
 
   // Initial state
   std::ofstream initial_result("initial.txt");
-  for (int i = 0; i < 100; ++i)
+  for (int i = 0; i <= 100; ++i)
     initial_result << i / 10.0 << ',' << best_network.calculate(i / 10.0) << '\n';
 
-  double best_fitness = calc_distance(best_network);
+  double best_fitness = calc_total_distance(best_network);
   std::cout << "Initial fitness: " << best_fitness << '\n';
 
   // Generate 100 networks
-  std::vector<SimpleNetwork> networks(1000);
+  std::vector<SimpleNetwork> networks(100);
 
   for (int i = 0; i < 100; ++i)
   {
     // Find the best
     for (const auto& network : networks)
     {
-      const double fitness = calc_distance(network);
+      const double fitness = calc_total_distance(network);
       if (fitness < best_fitness)
       {
         best_network = network;
@@ -188,7 +188,7 @@ int main()
   }
 
   std::ofstream best("best.txt");
-  for (int i = 0; i < 100; ++i)
+  for (int i = 0; i <= 100; ++i)
     best << i / 10.0 << ',' << best_network.calculate(i / 10.0) << '\n';
   std::cout << "Best fitness: " << best_fitness << '\n';
 }
