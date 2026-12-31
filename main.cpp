@@ -1,5 +1,7 @@
 #include <cassert>
+#include <fstream>
 #include <iostream>
+#include <random>
 #include <utility>
 #include <vector>
 
@@ -7,6 +9,19 @@ class Neuron
 {
 public:
   Neuron(const std::vector<double>& weights, const double bias) : m_weights(weights), m_bias(bias) {}
+
+  static Neuron random(std::size_t input_count)
+  {
+    static thread_local std::mt19937 generator(std::random_device{}());
+    std::uniform_real_distribution<double> parameter(-1.0, 1.0);
+
+    std::vector<double> weights(input_count);
+    for (double& weight : weights)
+      weight = parameter(generator);
+
+    const double bias = parameter(generator);
+    return Neuron(weights, bias);
+  }
 
   double calculate(const std::vector<double>& inputs) const
   {
@@ -30,6 +45,24 @@ public:
     return sum;
   }
 
+  void randomise()
+  {
+    static thread_local std::mt19937 generator(std::random_device{}());
+    std::uniform_real_distribution<double> parameter(-1.0, 1.0);
+    auto adjust = [&](double& value) {
+      auto adjustment = parameter(generator);
+      if (adjustment < 0.1 && adjustment > -0.1)
+      {
+        value += adjustment;
+      }
+    };
+    for (auto& weight : m_weights)
+    {
+      adjust(weight);
+    }
+    adjust(m_bias);
+  };
+
 private:
   std::vector<double> m_weights;
   double m_bias = 0;
@@ -51,11 +84,30 @@ public:
     return results;
   }
 
+  void randomise_layer()
+  {
+    for (auto& neuron : m_neurons)
+      neuron.randomise();
+  }
+
 private:
   std::vector<Neuron> m_neurons;
 };
 
-static double myFunction(const int x)
+class SimpleNetwork
+{
+public:
+  SimpleNetwork()
+  {
+    m_layers.push_back(Layer({Neuron::random(1), Neuron::random(1)}));
+    m_layers.push_back(Layer(Layer({Neuron::random(2), Neuron::random(2), Neuron::random(2)})));
+    m_layers.push_back(Layer(Layer({Neuron::random(3), Neuron::random(3)})));
+  };
+
+  std::vector<Layer> m_layers;
+};
+
+static double myFunction(const double x)
 {
   // y=ax + c
   const double a = -1;
@@ -66,10 +118,13 @@ static double myFunction(const int x)
 
 int main()
 {
-  auto layer_1 = Layer({Neuron({1.0}, 1), Neuron({2.0}, 1)});
-  auto layer_2 = Layer({Neuron({1.0, 2.0}, 1), Neuron({1.0, 1.0}, -1), Neuron({3.0, 1.0}, -10)});
-  auto layer_3 = Layer({Neuron({1.0, 2.0, 0.1}, 1), Neuron({1.0, 1.0, 0.7}, -1)});
+  SimpleNetwork network;
+  auto& layer_1 = network.m_layers[0];
+  auto& layer_2 = network.m_layers[1];
+  auto& layer_3 = network.m_layers[2];
 
+  std::ofstream first("initial.txt");
+  double fitness = 0;
   for (double input = 0; input < 10;)
   {
     auto layer_results = layer_1.calculate({input});
@@ -78,8 +133,11 @@ int main()
     double result = 0;
     for (const auto& res : layer_results)
       result += res;
-    std::cout << input << "," << result << std::endl;
+    first << input << "," << result << std::endl;
 
+    fitness += std::abs(result - myFunction(input));
     input += 0.1;
   }
+
+  std::cout << "Initial fitness: " << fitness << std::endl;
 }
