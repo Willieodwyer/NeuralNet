@@ -1,4 +1,5 @@
 #include <cassert>
+#include <cmath>
 #include <fstream>
 #include <iostream>
 #include <random>
@@ -100,9 +101,22 @@ public:
   SimpleNetwork()
   {
     m_layers.push_back(Layer({Neuron::random(1), Neuron::random(1)}));
-    m_layers.push_back(Layer(Layer({Neuron::random(2), Neuron::random(2), Neuron::random(2)})));
-    m_layers.push_back(Layer(Layer({Neuron::random(3), Neuron::random(3)})));
-  };
+    m_layers.push_back(Layer({Neuron::random(2), Neuron::random(2), Neuron::random(2)}));
+    m_layers.push_back(Layer({Neuron::random(3), Neuron::random(3)}));
+  }
+
+  double calculate(double input) const
+  {
+    std::vector<double> results{input};
+    for (const auto& layer : m_layers)
+      results = layer.calculate(results);
+
+    double output = 0;
+    for (double result : results)
+      output += result;
+
+    return output;
+  }
 
   std::vector<Layer> m_layers;
 };
@@ -116,28 +130,43 @@ static double myFunction(const double x)
   return (a * x) + c;
 }
 
+double calc_fitness(const SimpleNetwork& network)
+{
+  double fitness = 0;
+  for (double input = 0; input < 10; input += 0.1)
+    fitness += std::abs(network.calculate(input) - myFunction(input));
+
+  return fitness;
+}
+
 int main()
 {
-  SimpleNetwork network;
-  auto& layer_1 = network.m_layers[0];
-  auto& layer_2 = network.m_layers[1];
-  auto& layer_3 = network.m_layers[2];
+  SimpleNetwork best_network;
 
-  std::ofstream first("initial.txt");
-  double fitness = 0;
-  for (double input = 0; input < 10;)
+  // Initial state
+  std::ofstream initial_result("initial.txt");
+  for (double input = 0; input < 10; input += 0.1)
+    initial_result << input << ',' << best_network.calculate(input) << '\n';
+
+  double best_fitness = calc_fitness(best_network);
+  std::cout << "Initial fitness: " << best_fitness << '\n';
+
+  // Generate 100 networks
+  const std::vector<SimpleNetwork> networks(100);
+
+  // Find the best
+  for (const auto& network : networks)
   {
-    auto layer_results = layer_1.calculate({input});
-    layer_results = layer_2.calculate(layer_results);
-    layer_results = layer_3.calculate(layer_results);
-    double result = 0;
-    for (const auto& res : layer_results)
-      result += res;
-    first << input << "," << result << std::endl;
-
-    fitness += std::abs(result - myFunction(input));
-    input += 0.1;
+    const double fitness = calc_fitness(network);
+    if (fitness < best_fitness)
+    {
+      best_network = network;
+      best_fitness = fitness;
+    }
   }
 
-  std::cout << "Initial fitness: " << fitness << std::endl;
+  std::ofstream best("best.txt");
+  for (double input = 0; input < 10; input += 0.1)
+    best << input << ',' << best_network.calculate(input) << '\n';
+  std::cout << "Best fitness: " << best_fitness << '\n';
 }
