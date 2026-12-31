@@ -1,37 +1,74 @@
-#include <iostream>
-#include <vector>
 #include <cassert>
+#include <iostream>
+#include <utility>
+#include <vector>
 
-double neuron_calc(std::vector<double> inputs, std::vector<double> weights, double bias)
+class Neuron
 {
-  if (inputs.size() != weights.size())
+public:
+  Neuron(const std::vector<double>& weights, const double bias) : m_weights(weights), m_bias(bias) {}
+
+  double calculate(const std::vector<double>& inputs) const
   {
-    assert(false);
-    return 0;
+    if (inputs.size() != m_weights.size())
+    {
+      assert(false);
+      return 0;
+    }
+
+    double sum = 0.0;
+    for (int i = 0; i < inputs.size(); ++i)
+    {
+      sum += inputs[i] * m_weights[i];
+    }
+
+    sum += m_bias;
+
+    if (sum < 0)
+      return 0;
+
+    return sum;
   }
 
-  double sum = 0.0;
-  for (int i = 0; i < inputs.size(); ++i)
+private:
+  std::vector<double> m_weights;
+  double m_bias = 0;
+};
+
+class Layer
+{
+public:
+  Layer(std::vector<Neuron> neurons) : m_neurons(std::move(neurons)) {}
+
+  auto calculate(const std::vector<double>& inputs) const
   {
-    sum += inputs[i] * weights[i];
+    std::vector<double> results;
+    results.reserve(m_neurons.size());
+
+    for (const auto& neuron : m_neurons)
+      results.push_back(neuron.calculate(inputs));
+
+    return results;
   }
 
-  sum += bias;
+private:
+  std::vector<Neuron> m_neurons;
+};
 
-  if (sum < 0)
-    return 0;
-
-  return sum;
-}
+auto calc_layer(std::vector<double> inputs, std::vector<Neuron> neurons) {}
 
 int main()
 {
-  std::vector<double> inputs = {1.0, 2.0};
-  
-  double neuron1_val = neuron_calc(inputs, {1.0, 2.0}, 1);
-  double neuron2_val = neuron_calc(inputs, {1.0, 2.0}, 1);
-  double neuron3_val = neuron_calc(inputs, {0.0, 5.0}, -3);
+  std::vector inputs = {0.7, 2.0};
 
-  auto result = neuron1_val + neuron2_val + neuron3_val;
+  const auto layer_1 = Layer({Neuron({1.0, 2.0}, 1), Neuron({1.0, 2.0}, 1), Neuron({0.0, 5.0}, -3)});
+  auto layer_results = layer_1.calculate(inputs);
+
+  const auto layer_2 = Layer({Neuron({1.0, 2.0, 8.0}, 1), Neuron({1.0, 2.0, 1.0}, 1)});
+  layer_results = layer_2.calculate(layer_results);
+
+  double result = 0;
+  for (const auto& res : layer_results)
+    result += res;
   std::cout << "Result: " << result << std::endl;
 }
