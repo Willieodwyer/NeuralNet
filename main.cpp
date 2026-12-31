@@ -91,6 +91,12 @@ public:
       neuron.randomise();
   }
 
+  void randomise()
+  {
+    for (auto& neuron : m_neurons)
+      neuron.randomise();
+  }
+
 private:
   std::vector<Neuron> m_neurons;
 };
@@ -118,6 +124,12 @@ public:
     return output;
   }
 
+  void randomise()
+  {
+    for (auto& layer : m_layers)
+      layer.randomise();
+  }
+
   std::vector<Layer> m_layers;
 };
 
@@ -130,13 +142,13 @@ static double myFunction(const double x)
   return (a * x) + c;
 }
 
-double calc_fitness(const SimpleNetwork& network)
+double calc_distance(const SimpleNetwork& network)
 {
-  double fitness = 0;
-  for (double input = 0; input < 10; input += 0.1)
-    fitness += std::abs(network.calculate(input) - myFunction(input));
+  double distance = 0;
+  for (int i = 0; i < 100; ++i)
+    distance += std::abs(network.calculate(i / 10.0) - myFunction(i / 10.0));
 
-  return fitness;
+  return distance;
 }
 
 int main()
@@ -145,28 +157,38 @@ int main()
 
   // Initial state
   std::ofstream initial_result("initial.txt");
-  for (double input = 0; input < 10; input += 0.1)
-    initial_result << input << ',' << best_network.calculate(input) << '\n';
+  for (int i = 0; i < 100; ++i)
+    initial_result << i / 10.0 << ',' << best_network.calculate(i / 10.0) << '\n';
 
-  double best_fitness = calc_fitness(best_network);
+  double best_fitness = calc_distance(best_network);
   std::cout << "Initial fitness: " << best_fitness << '\n';
 
   // Generate 100 networks
-  const std::vector<SimpleNetwork> networks(100);
+  std::vector<SimpleNetwork> networks(1000);
 
-  // Find the best
-  for (const auto& network : networks)
+  for (int i = 0; i < 100; ++i)
   {
-    const double fitness = calc_fitness(network);
-    if (fitness < best_fitness)
+    // Find the best
+    for (const auto& network : networks)
     {
-      best_network = network;
-      best_fitness = fitness;
+      const double fitness = calc_distance(network);
+      if (fitness < best_fitness)
+      {
+        best_network = network;
+        best_fitness = fitness;
+      }
     }
+
+    for (auto& network : networks)
+    {
+      network = best_network;
+      network.randomise();
+    }
+    std::cout << "Iteration: " << i << " Best fitness: " << best_fitness << '\n';
   }
 
   std::ofstream best("best.txt");
-  for (double input = 0; input < 10; input += 0.1)
-    best << input << ',' << best_network.calculate(input) << '\n';
+  for (int i = 0; i < 100; ++i)
+    best << i / 10.0 << ',' << best_network.calculate(i / 10.0) << '\n';
   std::cout << "Best fitness: " << best_fitness << '\n';
 }
