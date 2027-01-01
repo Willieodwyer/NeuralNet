@@ -98,9 +98,11 @@ public:
       neuron.randomise();
   }
 
-private:
   std::vector<Neuron> m_neurons;
 };
+
+#define INPUTS (m_layers.back().m_neurons.empty() ? 1 : m_layers.back().m_neurons.size())
+#define NEURON Neuron::random(INPUTS)
 
 class SimpleNetwork
 {
@@ -108,8 +110,8 @@ public:
   SimpleNetwork()
   {
     m_layers.push_back(Layer({Neuron::random(1), Neuron::random(1)}));
-    m_layers.push_back(Layer({Neuron::random(2), Neuron::random(2), Neuron::random(2)}));
-    m_layers.push_back(Layer({Neuron::random(3), Neuron::random(3)}));
+    m_layers.push_back(Layer({NEURON, NEURON, NEURON, NEURON, NEURON, NEURON, NEURON, NEURON}));
+    m_layers.push_back(Layer({NEURON, NEURON, NEURON, NEURON, NEURON}));
   }
 
   double calculate(double input) const
@@ -136,11 +138,20 @@ public:
 
 static double myFunction(const double x)
 {
-  // y=ax + c
-  const double a = -1;
-  const double c = 10;
+  // 3sin(x) +4
+  return 3 * std::sin(x) + 4;
 
-  return (a * x) + c;
+  // // ax^{2}+bx+c
+  // const double a = 0.1;
+  // const double b = 0;
+  // const double c = 0;
+  // return a * x * x + b * x + c;
+
+  // // y=ax + c
+  // const double a = -1;
+  // const double c = 10;
+  //
+  // return (a * x) + c;
 }
 
 double calc_total_distance(const SimpleNetwork& network)
@@ -168,7 +179,7 @@ int main()
   std::vector<SimpleNetwork> networks(100);
 
   // Run genetic selection
-  for (int i = 0; i < 100; ++i)
+  for (int i = 0; i < 500; ++i)
   {
     // Find the best
     for (const auto& network : networks)
