@@ -177,25 +177,31 @@ int main()
 
   // Generate 100 networks
   std::vector<SimpleNetwork> networks(100);
+  std::vector<double> fitnesses(networks.size());
 
   // Run genetic selection
-  for (int i = 0; i < 500; ++i)
+  for (int i = 0; i < 1000; ++i)
   {
+    #pragma omp parallel for
+    for (std::size_t j = 0; j < networks.size(); ++j)
+      fitnesses[j] = calc_total_distance(networks[j]);
+
     // Find the best
-    for (const auto& network : networks)
+    for (std::size_t j = 0; j < networks.size(); ++j)
     {
-      const double fitness = calc_total_distance(network);
+      const double fitness = fitnesses[j];
       if (fitness < best_fitness)
       {
-        best_network = network;
+        best_network = networks[j];
         best_fitness = fitness;
       }
     }
 
-    for (auto& network : networks)
+    #pragma omp parallel for
+    for (std::size_t j = 0; j < networks.size(); ++j)
     {
-      network = best_network;
-      network.randomise();
+      networks[j] = best_network;
+      networks[j].randomise();
     }
     std::cout << "Iteration: " << i << " Best fitness: " << best_fitness << '\n';
   }
